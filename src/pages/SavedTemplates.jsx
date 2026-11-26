@@ -73,6 +73,11 @@ export default function SavedTemplates() {
     setIsEditMode(false);
   }
 
+  function editTemplate(template) {
+    openTemplate(template);
+    setIsEditMode(true);
+  }
+
   function closeModal() {
     setSelectedTemplate(null);
     setIsEditMode(false);
@@ -81,11 +86,19 @@ export default function SavedTemplates() {
   }
 
   function addTask() {
-    if (!newTask.trim()) return;
+    const task = newTask.trim();
+    if (!task) return;
     if (editedTasks.length >= MAX_TASKS) return;
 
-    setEditedTasks(prev => [...prev, newTask]);
+    setEditedTasks(prev => [...prev, task]);
     setNewTask("");
+  }
+
+  function handleNewTaskKeyDown(event) {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addTask();
+    }
   }
 
   function removeTask(index) {
@@ -100,6 +113,9 @@ export default function SavedTemplates() {
     try {
       setSaving(true);
 
+      // Save the edited task list first, then activate it through the same
+      // endpoint used by the template cards. This keeps editing and activation
+      // behavior consistent and makes the selected template the active one.
       await authFetch(`/routine/template/${selectedTemplate._id}`, {
         method: "PUT",
         body: JSON.stringify({
@@ -107,9 +123,15 @@ export default function SavedTemplates() {
             title: t,
             description: "",
           })),
-          setAsDefault,
+          setAsDefault: false,
         }),
       });
+
+      if (setAsDefault) {
+        await authFetch(`/routine/activate/${selectedTemplate._id}`, {
+          method: "POST",
+        });
+      }
 
       await fetchTemplates();
       closeModal();
@@ -167,53 +189,111 @@ export default function SavedTemplates() {
           </div>
         ) : (
           templates.map(template => (
-            <div
+            <article
               key={template._id}
-              onClick={() => openTemplate(template)}
-              className="bg-white dark:bg-slate-800
-                         p-5 rounded-xl shadow-md mb-4
-                         flex items-center justify-between
-                         cursor-pointer
-                         hover:shadow-lg transition"
+              className="mb-4 overflow-hidden rounded-2xl border border-slate-200/80
+                         bg-white shadow-sm transition duration-200
+                         hover:-translate-y-0.5 hover:shadow-lg
+                         dark:border-slate-700 dark:bg-slate-800"
             >
-              {/* LEFT */}
-              <div>
-                <h3 className="text-lg font-semibold">
-                  {template.title}
-                </h3>
-                <p className="text-sm text-slate-500 dark:text-slate-400">
-                  {template.tasks.length} tasks
-                </p>
-              </div>
+              <div className="p-5 sm:p-6">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center
+                                  rounded-2xl bg-blue-50 text-blue-600
+                                  dark:bg-blue-500/10 dark:text-blue-400">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-6 w-6">
+                      <path d="M8 5.5h11M8 12h11M8 18.5h11M4.5 5.5h.01M4.5 12h.01M4.5 18.5h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  </div>
 
-              {/* RIGHT */}
-              <div className="flex gap-3">
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleActivate(template._id);
-                  }}
-                  className="px-4 py-2 text-sm font-semibold
-                             bg-blue-600 text-white rounded-lg
-                             hover:bg-blue-700"
-                >
-                  Set as Default
-                </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="truncate text-lg font-bold text-slate-900 dark:text-white">
+                        {template.title}
+                      </h3>
+                      {template.isActive && (
+                        <span className="inline-flex items-center gap-1 rounded-full
+                                         bg-emerald-50 px-2.5 py-1 text-xs font-semibold
+                                         text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
+                          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-3.5 w-3.5">
+                            <path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          Active
+                        </span>
+                      )}
+                    </div>
 
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(template._id);
-                  }}
-                  className="px-4 py-2 text-sm font-semibold
-                             bg-red-100 dark:bg-red-900/30
-                             text-red-600 dark:text-red-400
-                             rounded-lg hover:bg-red-200 dark:hover:bg-red-900/50"
-                >
-                  Delete
-                </button>
+                    <div className="mt-1 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                        <path d="M6 4.5h10M6 9.5h10M6 14.5h10M3.5 4.5h.01M3.5 9.5h.01M3.5 14.5h.01" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                      </svg>
+                      {template.tasks.length} {template.tasks.length === 1 ? "task" : "tasks"}
+                      <span aria-hidden="true">·</span>
+                      <button
+                        type="button"
+                        onClick={() => openTemplate(template)}
+                        className="font-medium text-blue-600 hover:text-blue-700 hover:underline
+                                   dark:text-blue-400 dark:hover:text-blue-300"
+                      >
+                        View tasks
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex flex-col-reverse gap-2 border-t border-slate-100 pt-4
+                                dark:border-slate-700 sm:flex-row sm:items-center sm:justify-between">
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(template._id)}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl
+                               px-3 text-sm font-medium text-slate-500 transition
+                               hover:bg-red-50 hover:text-red-600
+                               dark:text-slate-400 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                      <path d="M4 6h12M8 6V4h4v2m-6 0 .7 10h6.6L14 6M8.5 9v4M11.5 9v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Delete
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                    <button
+                      type="button"
+                      onClick={() => editTemplate(template)}
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl
+                                 border border-slate-200 px-3 text-sm font-semibold text-slate-700
+                                 transition hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200
+                                 dark:hover:bg-slate-700"
+                    >
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                        <path d="m12.8 4.2 3 3M4 16l3.2-.7L16 6.5a1.4 1.4 0 0 0-2-2l-8.8 8.8L4 16Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleActivate(template._id)}
+                      disabled={template.isActive}
+                      className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl
+                                 bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm
+                                 transition hover:bg-blue-700 disabled:cursor-default
+                                 disabled:bg-emerald-600 disabled:hover:bg-emerald-600"
+                    >
+                      {template.isActive ? (
+                        <>
+                          <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                            <path d="m5 10 3.2 3.2L15.5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                          Active
+                        </>
+                      ) : "Set as Default"}
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            </article>
           ))
         )}
       </div>
@@ -253,20 +333,43 @@ export default function SavedTemplates() {
 
             {isEditMode && (
               <>
-                <input
-                  value={newTask}
-                  onChange={(e) => setNewTask(e.target.value)}
-                  disabled={editedTasks.length >= MAX_TASKS}
-                  placeholder={
-                    editedTasks.length >= MAX_TASKS
-                      ? "Task limit reached"
-                      : "Add new task"
-                  }
-                  className="w-full border px-3 py-2 rounded-lg mb-2
-                             bg-white dark:bg-slate-900
-                             border-slate-300 dark:border-slate-700
-                             disabled:bg-slate-100 dark:disabled:bg-slate-800"
-                />
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    addTask();
+                  }}
+                  className="flex items-center gap-2 mb-2"
+                >
+                  <input
+                    value={newTask}
+                    onChange={(e) => setNewTask(e.target.value)}
+                    onKeyDown={handleNewTaskKeyDown}
+                    disabled={editedTasks.length >= MAX_TASKS}
+                    placeholder={
+                      editedTasks.length >= MAX_TASKS
+                        ? "Task limit reached"
+                        : "Add new task"
+                    }
+                    aria-label="New task"
+                    className="min-w-0 flex-1 border px-3 py-2 rounded-lg
+                               bg-white dark:bg-slate-900
+                               border-slate-300 dark:border-slate-700
+                               disabled:bg-slate-100 dark:disabled:bg-slate-800"
+                  />
+                  <button
+                    type="submit"
+                    disabled={editedTasks.length >= MAX_TASKS || !newTask.trim()}
+                    aria-label="Add task"
+                    title="Add task"
+                    className="h-11 w-11 shrink-0 rounded-lg
+                               bg-blue-600 text-white text-2xl leading-none
+                               hover:bg-blue-700
+                               disabled:bg-slate-300 disabled:text-slate-500
+                               dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+                  >
+                    +
+                  </button>
+                </form>
 
                 {editedTasks.length >= MAX_TASKS && (
                   <p className="text-xs text-red-500 mb-2">
@@ -274,13 +377,6 @@ export default function SavedTemplates() {
                   </p>
                 )}
 
-                <button
-                  onClick={addTask}
-                  disabled={editedTasks.length >= MAX_TASKS}
-                  className="text-sm text-blue-600 dark:text-blue-400 mb-4"
-                >
-                  + Add Task
-                </button>
               </>
             )}
 

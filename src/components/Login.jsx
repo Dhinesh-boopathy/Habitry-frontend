@@ -7,6 +7,7 @@ export default function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -100,19 +101,21 @@ export default function Login() {
           </div>
 
           {/* Password */}
-          <div className="mb-2">
+          <div className="relative mb-2">
             <label
+              htmlFor="login-password"
               className="block text-sm font-medium mb-1
                          text-slate-700 dark:text-slate-300"
             >
               Password
             </label>
             <input
-              type="password"
+              id="login-password"
+              type={showPassword ? "text" : "password"}
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg
+              className="w-full px-3 py-2 pr-12 rounded-lg
                          border border-slate-300 dark:border-slate-600
                          bg-white dark:bg-slate-900
                          text-slate-800 dark:text-slate-100
@@ -120,6 +123,27 @@ export default function Login() {
                          focus:outline-none focus:ring-2 focus:ring-blue-500"
               required
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((visible) => !visible)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute right-3 top-[2.15rem] rounded-md p-1
+                         text-slate-500 hover:text-slate-700
+                         focus:outline-none focus:ring-2 focus:ring-blue-500
+                         dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              {showPassword ? (
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+                  <path d="M3 3l18 18M10.6 10.7a2 2 0 0 0 2.7 2.7M9.9 5.2A10.8 10.8 0 0 1 12 5c5.2 0 8.7 4.6 9.5 6-.3.6-1.3 2-2.8 3.3M6.2 6.3C3.9 7.8 2.7 9.7 2.5 11c.8 1.4 4.3 6 9.5 6 1 0 1.9-.2 2.7-.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              ) : (
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="h-5 w-5">
+                  <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+                  <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.7" />
+                </svg>
+              )}
+            </button>
           </div>
 
           <div className="mb-6 text-right">
