@@ -38,8 +38,8 @@ export default function MonthlySummary() {
         );
 
         setData(arr);
-      } catch (err) {
-        console.error("Monthly summary fetch error:", err);
+      } catch {
+        // Keep the summary page available if progress cannot be loaded.
       } finally {
         setLoading(false);
       }

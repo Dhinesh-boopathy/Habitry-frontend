@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { authFetch } from "../utils/authFetch";
 
@@ -15,6 +15,10 @@ export default function SavedTemplates() {
   const [editedTasks, setEditedTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [saving, setSaving] = useState(false);
+  const [editingTaskIndex, setEditingTaskIndex] = useState(null);
+  const [editingTaskValue, setEditingTaskValue] = useState("");
+  const [draggingTaskIndex, setDraggingTaskIndex] = useState(null);
+  const dragIndexRef = useRef(null);
 
   useEffect(() => {
     fetchTemplates();
@@ -24,8 +28,8 @@ export default function SavedTemplates() {
     try {
       const data = await authFetch("/routine/templates");
       setTemplates(data);
-    } catch (err) {
-      console.error("Fetch templates failed", err);
+    } catch {
+      // Keep the page usable if templates cannot be loaded.
     } finally {
       setLoading(false);
     }
@@ -71,6 +75,10 @@ export default function SavedTemplates() {
     setSelectedTemplate(template);
     setEditedTasks(template.tasks.map(t => t.title));
     setIsEditMode(false);
+    setEditingTaskIndex(null);
+    setEditingTaskValue("");
+    setDraggingTaskIndex(null);
+    dragIndexRef.current = null;
   }
 
   function editTemplate(template) {
@@ -83,6 +91,10 @@ export default function SavedTemplates() {
     setIsEditMode(false);
     setEditedTasks([]);
     setNewTask("");
+    setEditingTaskIndex(null);
+    setEditingTaskValue("");
+    setDraggingTaskIndex(null);
+    dragIndexRef.current = null;
   }
 
   function addTask() {
@@ -105,6 +117,83 @@ export default function SavedTemplates() {
     setEditedTasks(prev =>
       prev.filter((_, i) => i !== index)
     );
+    if (editingTaskIndex === index) {
+      setEditingTaskIndex(null);
+      setEditingTaskValue("");
+    } else if (editingTaskIndex !== null && editingTaskIndex > index) {
+      setEditingTaskIndex(editingTaskIndex - 1);
+    }
+  }
+
+  function startTaskEdit(index) {
+    setEditingTaskIndex(index);
+    setEditingTaskValue(editedTasks[index]);
+  }
+
+  function saveTaskEdit() {
+    const title = editingTaskValue.trim();
+    if (!title || editingTaskIndex === null) return;
+
+    setEditedTasks(prev => prev.map((task, index) =>
+      index === editingTaskIndex ? title : task
+    ));
+    setEditingTaskIndex(null);
+    setEditingTaskValue("");
+  }
+
+  function cancelTaskEdit() {
+    setEditingTaskIndex(null);
+    setEditingTaskValue("");
+  }
+
+  function moveTask(fromIndex, toIndex) {
+    if (fromIndex === toIndex || toIndex < 0 || toIndex >= editedTasks.length) return;
+
+    setEditedTasks(prev => {
+      const next = [...prev];
+      const [task] = next.splice(fromIndex, 1);
+      next.splice(toIndex, 0, task);
+      return next;
+    });
+
+    if (editingTaskIndex !== null) {
+      if (editingTaskIndex === fromIndex) setEditingTaskIndex(toIndex);
+      else if (fromIndex < editingTaskIndex && toIndex >= editingTaskIndex) {
+        setEditingTaskIndex(editingTaskIndex - 1);
+      } else if (fromIndex > editingTaskIndex && toIndex <= editingTaskIndex) {
+        setEditingTaskIndex(editingTaskIndex + 1);
+      }
+    }
+  }
+
+  function handleTaskDragStart(event, index) {
+    if (!isEditMode) return;
+    event.preventDefault();
+    dragIndexRef.current = index;
+    setDraggingTaskIndex(index);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleTaskDragMove(event) {
+    if (dragIndexRef.current === null) return;
+
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest("[data-task-index]");
+    if (!target) return;
+
+    const targetIndex = Number(target.dataset.taskIndex);
+    const currentIndex = dragIndexRef.current;
+    if (Number.isInteger(targetIndex) && targetIndex !== currentIndex) {
+      moveTask(currentIndex, targetIndex);
+      dragIndexRef.current = targetIndex;
+      setDraggingTaskIndex(targetIndex);
+    }
+  }
+
+  function handleTaskDragEnd() {
+    dragIndexRef.current = null;
+    setDraggingTaskIndex(null);
   }
 
   async function saveTemplate({ setAsDefault }) {
@@ -312,21 +401,132 @@ export default function SavedTemplates() {
             <ul className="space-y-2 mb-4 max-h-64 overflow-y-auto">
               {editedTasks.map((task, index) => (
                 <li
-                  key={index}
-                  className="flex justify-between items-center
-                             border border-slate-200 dark:border-slate-700
-                             px-3 py-2 rounded-lg"
+                  key={`${task}-${index}`}
+                  data-task-index={index}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2
+                    ${draggingTaskIndex === index
+                      ? "border-blue-400 bg-blue-50 shadow-md dark:bg-blue-950/40"
+                      : "border-slate-200 dark:border-slate-700"}`}
                 >
-                  <span className="text-sm">{task}</span>
-
                   {isEditMode && (
                     <button
-                      onClick={() => removeTask(index)}
-                      className="text-xs text-red-500"
+                      type="button"
+                      aria-label={`Drag to reorder ${task}`}
+                      title="Drag to reorder"
+                      onPointerDown={(event) => handleTaskDragStart(event, index)}
+                      onPointerMove={handleTaskDragMove}
+                      onPointerUp={handleTaskDragEnd}
+                      onPointerCancel={handleTaskDragEnd}
+                      className="flex h-9 w-7 shrink-0 touch-none cursor-grab items-center justify-center
+                                 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700
+                                 active:cursor-grabbing dark:hover:bg-slate-700 dark:hover:text-white"
                     >
-                      Delete
+                      <svg aria-hidden="true" viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4">
+                        <circle cx="7" cy="4" r="1.2" /><circle cx="13" cy="4" r="1.2" />
+                        <circle cx="7" cy="10" r="1.2" /><circle cx="13" cy="10" r="1.2" />
+                        <circle cx="7" cy="16" r="1.2" /><circle cx="13" cy="16" r="1.2" />
+                      </svg>
                     </button>
                   )}
+
+                  {isEditMode && editingTaskIndex === index ? (
+                    <input
+                      autoFocus
+                      value={editingTaskValue}
+                      onChange={(event) => setEditingTaskValue(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") {
+                          event.preventDefault();
+                          saveTaskEdit();
+                        }
+                        if (event.key === "Escape") cancelTaskEdit();
+                      }}
+                      aria-label={`Edit task ${index + 1}`}
+                      className="min-w-0 flex-1 rounded-lg border border-blue-300 bg-white px-3 py-2
+                                 text-sm outline-none focus:ring-2 focus:ring-blue-500/20
+                                 dark:border-blue-700 dark:bg-slate-900"
+                    />
+                  ) : (
+                    <span className="min-w-0 flex-1 break-words text-sm">{task}</span>
+                  )}
+
+                  {isEditMode && editingTaskIndex === index ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={saveTaskEdit}
+                        disabled={!editingTaskValue.trim()}
+                        aria-label="Save task name"
+                        title="Save task name"
+                        className="rounded-lg px-2 py-1.5 text-xs font-semibold text-emerald-700
+                                   hover:bg-emerald-50 disabled:opacity-40 dark:text-emerald-400
+                                   dark:hover:bg-emerald-500/10"
+                      >
+                        Save
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelTaskEdit}
+                        aria-label="Cancel task edit"
+                        title="Cancel"
+                        className="rounded-lg px-2 py-1.5 text-xs font-medium text-slate-500
+                                   hover:bg-slate-100 dark:hover:bg-slate-700"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : isEditMode ? (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => moveTask(index, index - 1)}
+                        disabled={index === 0}
+                        aria-label={`Move ${task} up`}
+                        title="Move up"
+                        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30
+                                   dark:text-slate-400 dark:hover:bg-slate-700"
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                          <path d="m5 12 5-5 5 5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveTask(index, index + 1)}
+                        disabled={index === editedTasks.length - 1}
+                        aria-label={`Move ${task} down`}
+                        title="Move down"
+                        className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 disabled:opacity-30
+                                   dark:text-slate-400 dark:hover:bg-slate-700"
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                          <path d="m5 8 5 5 5-5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startTaskEdit(index)}
+                        aria-label={`Edit ${task}`}
+                        title="Edit task"
+                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400
+                                   dark:hover:bg-blue-500/10"
+                      >
+                        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
+                          <path d="m12.8 4.2 3 3M4 16l3.2-.7L16 6.5a1.4 1.4 0 0 0-2-2l-8.8 8.8L4 16Z" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeTask(index)}
+                        aria-label={`Delete ${task}`}
+                        title="Delete task"
+                        className="rounded-lg px-2 py-1.5 text-xs font-medium text-red-500
+                                   hover:bg-red-50 dark:hover:bg-red-500/10"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  ) : null}
                 </li>
               ))}
             </ul>
@@ -377,6 +577,10 @@ export default function SavedTemplates() {
                   </p>
                 )}
 
+                <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+                  Drag the grip to reorder tasks, or use the arrow buttons. Select the pencil to edit a task.
+                </p>
+
               </>
             )}
 
@@ -412,7 +616,7 @@ export default function SavedTemplates() {
               ) : (
                 <>
                   <button
-                    disabled={saving}
+                    disabled={saving || editingTaskIndex !== null}
                     onClick={() =>
                       saveTemplate({ setAsDefault: false })
                     }
@@ -423,7 +627,7 @@ export default function SavedTemplates() {
                   </button>
 
                   <button
-                    disabled={saving}
+                    disabled={saving || editingTaskIndex !== null}
                     onClick={() =>
                       saveTemplate({ setAsDefault: true })
                     }

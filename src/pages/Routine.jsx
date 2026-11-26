@@ -137,8 +137,8 @@ export default function Routine() {
         }
 
         setTasks(formatted);
-      } catch (err) {
-        console.error(err);
+      } catch {
+        // Keep the routine page available if a request fails.
       } finally {
         setLoading(false);
       }
@@ -166,7 +166,7 @@ export default function Routine() {
         setStreak(d.streak);
         setBestStreak(d.bestStreak);
       })
-      .catch(console.error);
+      .catch(() => {});
   }, [isLoggedIn]);
 
   useEffect(() => {

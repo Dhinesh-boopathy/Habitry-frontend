@@ -36,8 +36,8 @@ export default function MonthlyView() {
             description: t.description || "",
           }))
         );
-      } catch (err) {
-        console.error("Fetch tasks failed:", err);
+      } catch {
+        // Keep the page available if task loading fails.
       }
     }
 
@@ -52,11 +52,9 @@ export default function MonthlyView() {
   `/progress/month?year=${year}&month=${month}`
 );
 
-console.log("MONTH API RESPONSE", res);
-
 setMonthProgress(res || {});
-      } catch (err) {
-        console.error("Fetch month failed:", err);
+      } catch {
+        // Keep the page available if monthly progress cannot be loaded.
       } finally {
         setLoading(false);
       }
@@ -71,8 +69,8 @@ setMonthProgress(res || {});
       try {
         const res = await authFetch("/progress/today");
         setTodayCompletedTaskIds(res?.completedTaskIds || []);
-      } catch (err) {
-        console.error("Fetch today failed:", err);
+      } catch {
+        // Today's task state remains unchanged if loading fails.
       }
     }
 

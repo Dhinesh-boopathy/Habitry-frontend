@@ -36,8 +36,8 @@ export default function CalendarPopup({ onClose, total = 0 }) {
           `/progress/month?year=${currentYear}&month=${currentMonth + 1}`
         );
         setProgressByDate(data || {});
-      } catch (err) {
-        console.error(err);
+      } catch {
+        // Keep the calendar open if progress cannot be loaded.
       } finally {
         setLoading(false);
       }
