@@ -24,6 +24,9 @@ export default function Routine() {
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
   const [todayCompleted, setTodayCompleted] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(
+    () => document.body.dataset.mobileMenuOpen === "true"
+  );
 
   const [streak, setStreak] = useState(0);
   const [bestStreak, setBestStreak] = useState(0);
@@ -37,6 +40,18 @@ export default function Routine() {
   );
 
   const taskRefs = useRef({});
+
+  useEffect(() => {
+    function handleMobileMenuState(event) {
+      setMobileMenuOpen(event.detail.open);
+    }
+
+    window.addEventListener("habitry:mobile-menu-state", handleMobileMenuState);
+
+    return () => {
+      window.removeEventListener("habitry:mobile-menu-state", handleMobileMenuState);
+    };
+  }, []);
 
   const todayKey = () => {
     const today = new Date();
@@ -149,14 +164,14 @@ export default function Routine() {
 
   /* -------------------- AUTO SCROLL -------------------- */
   useEffect(() => {
-    if (loading || todayCompleted) return;
+    if (loading || todayCompleted || mobileMenuOpen || document.body.dataset.mobileMenuOpen === "true") return;
     const firstIncomplete = tasks.find((t) => !t.done);
     if (!firstIncomplete) return;
     taskRefs.current[firstIncomplete.id]?.scrollIntoView({
       behavior: "smooth",
       block: "center",
     });
-  }, [tasks, loading, todayCompleted]);
+  }, [tasks, loading, todayCompleted, mobileMenuOpen]);
 
   /* -------------------- STREAKS -------------------- */
   useEffect(() => {

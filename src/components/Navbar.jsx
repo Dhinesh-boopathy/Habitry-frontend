@@ -11,7 +11,17 @@ export default function Navbar() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const menuRef = useRef(null);
+  const menuOpenRef = useRef(false);
   const profileDropdownRef = useRef(null);
+
+  function updateMobileMenu(open) {
+    menuOpenRef.current = open;
+    document.body.dataset.mobileMenuOpen = String(open);
+    window.dispatchEvent(new CustomEvent("habitry:mobile-menu-state", {
+      detail: { open },
+    }));
+    setMenuOpen(open);
+  }
 
   /* -------------------- SYNC USER -------------------- */
   function syncUser() {
@@ -21,7 +31,7 @@ export default function Navbar() {
 
   useEffect(() => {
     syncUser();
-    setMenuOpen(false);
+    updateMobileMenu(false);
     setProfileMenuOpen(false);
   }, [location.pathname]);
 
@@ -38,7 +48,7 @@ export default function Navbar() {
   useEffect(() => {
     function handleClickOutside(e) {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
+        updateMobileMenu(false);
       }
       if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
         setProfileMenuOpen(false);
@@ -172,7 +182,7 @@ export default function Navbar() {
             className="md:hidden text-2xl text-slate-700 dark:text-slate-200"
             onClick={(e) => {
               e.stopPropagation();
-              setMenuOpen((prev) => !prev);
+              updateMobileMenu(!menuOpenRef.current);
             }}
             aria-label="Toggle menu"
           >
@@ -188,15 +198,15 @@ export default function Navbar() {
           `}
         >
           <div className="flex flex-col gap-3 font-medium">
-            <Link to="/" className={navLinkClass("/")} onClick={() => setMenuOpen(false)}>
+            <Link to="/" className={navLinkClass("/")} onClick={() => updateMobileMenu(false)}>
               Home
             </Link>
 
-            <Link to="/routine" className={navLinkClass("/routine")} onClick={() => setMenuOpen(false)}>
+            <Link to="/routine" className={navLinkClass("/routine")} onClick={() => updateMobileMenu(false)}>
               Routine
             </Link>
 
-            <Link to="/contact" className={navLinkClass("/contact")} onClick={() => setMenuOpen(false)}>
+            <Link to="/contact" className={navLinkClass("/contact")} onClick={() => updateMobileMenu(false)}>
               Contact
             </Link>
 
@@ -206,7 +216,7 @@ export default function Navbar() {
               <>
                 <Link
                   to="/login"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => updateMobileMenu(false)}
                   className="px-4 py-2 rounded-lg border border-blue-600
                              text-blue-600 text-center"
                 >
@@ -215,7 +225,7 @@ export default function Navbar() {
 
                 <Link
                   to="/register"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={() => updateMobileMenu(false)}
                   className="px-4 py-2 rounded-lg bg-blue-600
                              text-white text-center"
                 >
@@ -237,14 +247,14 @@ export default function Navbar() {
                   <div className="flex flex-col gap-2 pl-2 mb-4 animate-in fade-in slide-in-from-top-1 duration-200">
                     <Link
                       to="/profile"
-                      onClick={() => setMenuOpen(false)}
+                      onClick={() => updateMobileMenu(false)}
                       className="px-4 py-2 rounded-lg text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/50"
                     >
                       Profile Settings
                     </Link>
                     <button
                       onClick={() => {
-                        setMenuOpen(false);
+                        updateMobileMenu(false);
                         handleLogout();
                       }}
                       className="px-4 py-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 text-left font-medium"
@@ -256,7 +266,7 @@ export default function Navbar() {
                 {!profileMenuOpen && (
                   <button
                     onClick={() => {
-                      setMenuOpen(false);
+                      updateMobileMenu(false);
                       handleLogout();
                     }}
                     className="w-full px-4 py-2 rounded-lg bg-red-500 text-white text-center font-medium"
