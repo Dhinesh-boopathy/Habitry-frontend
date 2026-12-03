@@ -110,6 +110,7 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-6 font-medium">
             <Link to="/" className={navLinkClass("/")}>Home</Link>
             <Link to="/routine" className={navLinkClass("/routine")}>Routine</Link>
+            <Link to="/pomodoro" className={navLinkClass("/pomodoro")}>Pomodoro</Link>
             <Link to="/contact" className={navLinkClass("/contact")}>Contact</Link>
 
             <ThemeToggle />
@@ -204,6 +205,10 @@ export default function Navbar() {
 
             <Link to="/routine" className={navLinkClass("/routine")} onClick={() => updateMobileMenu(false)}>
               Routine
+            </Link>
+
+            <Link to="/pomodoro" className={navLinkClass("/pomodoro")} onClick={() => updateMobileMenu(false)}>
+              Pomodoro
             </Link>
 
             <Link to="/contact" className={navLinkClass("/contact")} onClick={() => updateMobileMenu(false)}>

@@ -14,6 +14,7 @@ import MonthlyView from "./pages/MonthlyView";
 import Profile from "./pages/Profile";
 import ForgotPassword from "./components/ForgotPassword";
 import ResetPassword from "./components/ResetPassword";
+import Pomodoro from "./pages/Pomodoro";
 
 function App() {
   return (
@@ -39,6 +40,7 @@ function App() {
             <Route path="/summary" element={<MonthlySummary />} />
             <Route path="/monthly-sheet" element={<MonthlyView />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/pomodoro" element={<Pomodoro />} />
           </Routes>
         </div>
 
