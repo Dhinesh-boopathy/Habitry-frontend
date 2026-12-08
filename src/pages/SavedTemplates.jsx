@@ -12,6 +12,7 @@ export default function SavedTemplates() {
 
   const [selectedTemplate, setSelectedTemplate] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [editedTitle, setEditedTitle] = useState("");
   const [editedTasks, setEditedTasks] = useState([]);
   const [newTask, setNewTask] = useState("");
   const [saving, setSaving] = useState(false);
@@ -32,6 +33,14 @@ export default function SavedTemplates() {
       // Keep the page usable if templates cannot be loaded.
     } finally {
       setLoading(false);
+    }
+  }
+
+  function handleBack() {
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+    } else {
+      navigate("/routine");
     }
   }
 
@@ -73,6 +82,7 @@ export default function SavedTemplates() {
 
   function openTemplate(template) {
     setSelectedTemplate(template);
+    setEditedTitle(template.title || "");
     setEditedTasks(template.tasks.map(t => t.title));
     setIsEditMode(false);
     setEditingTaskIndex(null);
@@ -89,6 +99,7 @@ export default function SavedTemplates() {
   function closeModal() {
     setSelectedTemplate(null);
     setIsEditMode(false);
+    setEditedTitle("");
     setEditedTasks([]);
     setNewTask("");
     setEditingTaskIndex(null);
@@ -198,6 +209,10 @@ export default function SavedTemplates() {
 
   async function saveTemplate({ setAsDefault }) {
     if (!selectedTemplate) return;
+    if (!editedTitle.trim()) {
+      alert("Enter a name for this routine before saving.");
+      return;
+    }
 
     try {
       setSaving(true);
@@ -208,6 +223,7 @@ export default function SavedTemplates() {
       await authFetch(`/routine/template/${selectedTemplate._id}`, {
         method: "PUT",
         body: JSON.stringify({
+          title: editedTitle.trim(),
           tasks: editedTasks.map(t => ({
             title: t,
             description: "",
@@ -229,7 +245,11 @@ export default function SavedTemplates() {
         navigate("/routine");
       }
     } catch (err) {
-      alert("Failed to save template");
+      if (err.message?.includes("already exists")) {
+        alert("That routine name is already in use. Choose a different name.");
+      } else {
+        alert("Failed to save template");
+      }
     } finally {
       setSaving(false);
     }
@@ -252,11 +272,28 @@ export default function SavedTemplates() {
                  text-slate-800 dark:text-slate-100
                  p-6"
     >
-      <div className="max-w-3xl mx-auto">
+      <div className="max-w-6xl mx-auto">
 
-        <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-6">
-          Saved Templates
-        </h1>
+        <div className="mb-6 flex items-center gap-3">
+          <button
+            type="button"
+            onClick={handleBack}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
+                       border border-slate-200 bg-white text-slate-600 shadow-sm transition
+                       hover:border-blue-200 hover:text-blue-700
+                       dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300
+                       dark:hover:text-blue-400"
+            aria-label="Go back"
+            title="Back"
+          >
+            <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-5 w-5">
+              <path d="M12.5 4.5 7 10l5.5 5.5M7.5 10h9" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <h1 className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+            Saved Templates
+          </h1>
+        </div>
 
         {templates.length === 0 ? (
           <div
@@ -277,10 +314,11 @@ export default function SavedTemplates() {
             </button>
           </div>
         ) : (
-          templates.map(template => (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            {templates.map(template => (
             <article
               key={template._id}
-              className="mb-4 overflow-hidden rounded-2xl border border-slate-200/80
+              className="h-full overflow-hidden rounded-2xl border border-slate-200/80
                          bg-white shadow-sm transition duration-200
                          hover:-translate-y-0.5 hover:shadow-lg
                          dark:border-slate-700 dark:bg-slate-800"
@@ -383,7 +421,8 @@ export default function SavedTemplates() {
                 </div>
               </div>
             </article>
-          ))
+            ))}
+          </div>
         )}
       </div>
 
@@ -397,6 +436,23 @@ export default function SavedTemplates() {
             <h2 className="text-xl font-bold mb-4">
               Template Tasks ({editedTasks.length}/{MAX_TASKS})
             </h2>
+
+            {isEditMode && (
+              <div className="mb-4">
+                <label htmlFor="template-name" className="mb-2 block text-sm font-medium">
+                  Routine name
+                </label>
+                <input
+                  id="template-name"
+                  type="text"
+                  value={editedTitle}
+                  onChange={(event) => setEditedTitle(event.target.value)}
+                  maxLength={50}
+                  required
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-600 dark:bg-slate-900"
+                />
+              </div>
+            )}
 
             <ul className="space-y-2 mb-4 max-h-64 overflow-y-auto">
               {editedTasks.map((task, index) => (
@@ -616,7 +672,7 @@ export default function SavedTemplates() {
               ) : (
                 <>
                   <button
-                    disabled={saving || editingTaskIndex !== null}
+                    disabled={saving || editingTaskIndex !== null || !editedTitle.trim()}
                     onClick={() =>
                       saveTemplate({ setAsDefault: false })
                     }
@@ -627,7 +683,7 @@ export default function SavedTemplates() {
                   </button>
 
                   <button
-                    disabled={saving || editingTaskIndex !== null}
+                    disabled={saving || editingTaskIndex !== null || !editedTitle.trim()}
                     onClick={() =>
                       saveTemplate({ setAsDefault: true })
                     }

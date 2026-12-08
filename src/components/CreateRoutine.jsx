@@ -21,6 +21,7 @@ export default function CreateRoutine() {
   const navigate = useNavigate();
 
   const [input, setInput] = useState("");
+  const [routineName, setRoutineName] = useState("");
   const [tasks, setTasks] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -53,6 +54,11 @@ export default function CreateRoutine() {
   }
 
   async function saveTemplate({ setAsDefault }) {
+    const title = routineName.trim();
+    if (!title) {
+      alert("Enter a name for this routine before saving.");
+      return;
+    }
     if (tasks.length === 0) return;
 
     try {
@@ -61,6 +67,7 @@ export default function CreateRoutine() {
       await authFetch("/routine/custom", {
         method: "POST",
         body: JSON.stringify({
+          title,
           tasks: tasks.map(task => ({
             title: task,
             description: "",
@@ -74,6 +81,11 @@ export default function CreateRoutine() {
       if (err.message?.includes("Template limit")) {
         alert("You already have 3 templates. Delete one to add another.");
         navigate("/saved-templates");
+        return;
+      }
+
+      if (err.message?.includes("already exists")) {
+        alert("That routine name is already in use. Choose a different name.");
         return;
       }
 
@@ -133,6 +145,25 @@ export default function CreateRoutine() {
               Back
             </button>
           </div>
+        </div>
+
+        <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+          <label htmlFor="routine-name" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-white">
+            Name this routine
+          </label>
+          <input
+            id="routine-name"
+            type="text"
+            value={routineName}
+            onChange={(event) => setRoutineName(event.target.value)}
+            maxLength={50}
+            placeholder="For example, Morning Routine"
+            required
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-blue-500 dark:focus:bg-slate-950"
+          />
+          <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+            Use a unique name so you can tell your saved routines apart.
+          </p>
         </div>
 
         <div
@@ -309,10 +340,10 @@ export default function CreateRoutine() {
 
           <button
             type="button"
-            disabled={tasks.length === 0 || saving}
+            disabled={tasks.length === 0 || !routineName.trim() || saving}
             onClick={() => saveTemplate({ setAsDefault: false })}
             className={`inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold transition ${
-              tasks.length === 0 || saving
+              tasks.length === 0 || !routineName.trim() || saving
                 ? "cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
                 : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             }`}
@@ -322,10 +353,10 @@ export default function CreateRoutine() {
 
           <button
             type="button"
-            disabled={tasks.length === 0 || saving}
+            disabled={tasks.length === 0 || !routineName.trim() || saving}
             onClick={() => saveTemplate({ setAsDefault: true })}
             className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white shadow-sm transition ${
-              tasks.length === 0 || saving
+              tasks.length === 0 || !routineName.trim() || saving
                 ? "cursor-not-allowed bg-slate-300 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
                 : "bg-blue-600 hover:bg-blue-700 hover:shadow-md"
             }`}
