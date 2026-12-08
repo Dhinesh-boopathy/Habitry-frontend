@@ -106,14 +106,17 @@ export default function Routine() {
   useEffect(() => {
     async function fetchRoutine() {
       try {
-        let routine;
+        const routineRequest = isLoggedIn
+          ? authFetch("/routine/active")
+          : fetch(`${API_BASE}/routine/public/default`).then((res) => res.json());
+        const progressRequest = isLoggedIn
+          ? authFetch("/progress/today").catch(() => null)
+          : Promise.resolve(null);
 
-        if (isLoggedIn) {
-          routine = await authFetch("/routine/active");
-        } else {
-          const res = await fetch(`${API_BASE}/routine/public/default`);
-          routine = await res.json();
-        }
+        const [routine, progress] = await Promise.all([
+          routineRequest,
+          progressRequest,
+        ]);
 
         if (!routine?.tasks?.length) return;
 
@@ -136,18 +139,14 @@ export default function Routine() {
           }
         }
 
-        if (isLoggedIn) {
-          const progress = await authFetch("/progress/today");
+        if (progress?.completedTaskIds?.length) {
+          formatted = formatted.map((t) => ({
+            ...t,
+            done: progress.completedTaskIds.includes(t.id),
+          }));
 
-          if (progress?.completedTaskIds?.length) {
-            formatted = formatted.map((t) => ({
-              ...t,
-              done: progress.completedTaskIds.includes(t.id),
-            }));
-
-            if (progress.completedTaskIds.length === formatted.length) {
-              setTodayCompleted(true);
-            }
+          if (progress.completedTaskIds.length === formatted.length) {
+            setTodayCompleted(true);
           }
         }
 
@@ -271,9 +270,24 @@ export default function Routine() {
               )}
 
               {loading ? (
-                <p className="text-sm text-slate-500 mt-4">
-                  Loading routine…
-                </p>
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mt-5 flex items-center gap-4 rounded-xl bg-slate-50 px-4 py-3 dark:bg-slate-900/60"
+                >
+                  <span className="relative grid h-12 w-12 shrink-0 place-items-center" aria-hidden="true">
+                    <span className="absolute inset-0 rounded-full border-4 border-slate-200 border-t-blue-600 animate-spin motion-reduce:animate-none dark:border-slate-700 dark:border-t-blue-400" />
+                    <span className="text-xl animate-bounce motion-reduce:animate-none">🏃</span>
+                  </span>
+                  <span>
+                    <span className="block text-sm font-medium text-slate-700 dark:text-slate-200">
+                      Getting your tasks ready
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                      Loading today’s routine…
+                    </span>
+                  </span>
+                </div>
               ) : todayCompleted ? (
                 <DayCompletedCard />
               ) : (
