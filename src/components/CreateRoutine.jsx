@@ -64,7 +64,7 @@ export default function CreateRoutine() {
     try {
       setSaving(true);
 
-      await authFetch("/routine/custom", {
+      const result = await authFetch("/routine/custom", {
         method: "POST",
         body: JSON.stringify({
           title,
@@ -75,6 +75,14 @@ export default function CreateRoutine() {
           setAsDefault,
         }),
       });
+
+      if (result?.routine?.title && result.routine.title !== title) {
+        alert(
+          `The server saved this as “${result.routine.title}”. Deploy the latest Habitry backend to save routine names.`
+        );
+        navigate("/saved-templates");
+        return;
+      }
 
       navigate(setAsDefault ? "/routine" : "/saved-templates");
     } catch (err) {
@@ -90,41 +98,35 @@ export default function CreateRoutine() {
       }
 
       alert("Something went wrong. Please try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
   return (
     <div
-      className="min-h-[calc(100vh-64px)] bg-slate-50 text-slate-800
-                 dark:bg-slate-950 dark:text-slate-100"
+      className="min-h-[calc(100vh-64px)] bg-gradient-to-br from-slate-50 via-slate-50 to-blue-50/70 text-slate-800
+                 dark:from-slate-950 dark:via-slate-950 dark:to-blue-950/30 dark:text-slate-100"
     >
-      <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="mb-7 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <div className="mb-3 inline-flex items-center gap-2 rounded-full
-                            border border-blue-100 bg-blue-50 px-3 py-1
-                            text-xs font-semibold uppercase tracking-wider text-blue-700
-                            dark:border-blue-400/20 dark:bg-blue-400/10 dark:text-blue-300">
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
-                <path d="M10 2.5v15M2.5 10h15" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-              Build your day
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-white/80 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-blue-700 shadow-sm dark:border-blue-400/20 dark:bg-slate-900/80 dark:text-blue-300">
+              <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_0_3px_rgba(59,130,246,0.15)]" />
+              Routine builder
             </div>
-            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
               Create your routine
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
-              Turn the habits you care about into a simple daily plan.
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-400 sm:text-base">
+              Give your plan a name, add the habits you want to build, and save it for any day.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => navigate("/saved-templates")}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl border
-                         border-slate-200 bg-white px-3 text-sm font-semibold text-slate-700
-                         shadow-sm transition hover:border-blue-200 hover:text-blue-700
-                         dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-0.5 hover:border-blue-200 hover:text-blue-700 hover:shadow-md dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
                 <path d="M5 4.5h11M5 8.5h11M5 12.5h7M3 4.5h.01M3 8.5h.01M3 12.5h.01" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
@@ -134,10 +136,7 @@ export default function CreateRoutine() {
 
             <button
               onClick={() => navigate(-1)}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-3
-                         text-sm font-medium text-slate-500 transition hover:bg-white
-                         hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800
-                         dark:hover:text-white"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-slate-500 transition hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
             >
               <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4">
                 <path d="M12.5 4.5 7 10l5.5 5.5M7.5 10h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -147,7 +146,9 @@ export default function CreateRoutine() {
           </div>
         </div>
 
-        <div className="mb-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+          <div className="space-y-5">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/10 sm:p-6">
           <label htmlFor="routine-name" className="mb-2 block text-sm font-semibold text-slate-900 dark:text-white">
             Name this routine
           </label>
@@ -167,8 +168,8 @@ export default function CreateRoutine() {
         </div>
 
         <div
-          className="relative z-10 mb-5 rounded-2xl border border-slate-200/80
-                     bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-6"
+          className="relative z-10 rounded-2xl border border-slate-200/80
+                     bg-white p-5 shadow-sm shadow-slate-200/50 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/10 sm:p-6"
         >
           <div className="mb-4 flex items-start gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl
@@ -251,8 +252,8 @@ export default function CreateRoutine() {
           )}
         </div>
 
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm
-                        dark:border-slate-800 dark:bg-slate-900 sm:p-6">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm shadow-slate-200/50
+                        dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/10 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-4">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">Your routine</h2>
@@ -325,51 +326,90 @@ export default function CreateRoutine() {
             </ul>
           )}
         </div>
+          </div>
 
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border
-                       border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600
-                       transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900
-                       dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            Cancel
-          </button>
+        <aside className="lg:sticky lg:top-6">
+          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/60 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20">
+            <div className="bg-gradient-to-br from-blue-600 to-indigo-600 p-5 text-white sm:p-6">
+              <div className="mb-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-100">Your plan</p>
+                  <h2 className="mt-1 text-lg font-bold">Routine summary</h2>
+                </div>
+                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tabular-nums ring-1 ring-white/20">
+                  {tasks.length} / {MAX_TASKS}
+                </span>
+              </div>
+              <p className="truncate text-xl font-semibold" title={routineName.trim() || "Routine name"}>
+                {routineName.trim() || "Routine name"}
+              </p>
+              <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/20">
+                <div className="h-full rounded-full bg-white transition-all duration-300" style={{ width: `${(tasks.length / MAX_TASKS) * 100}%` }} />
+              </div>
+              <p className="mt-2 text-xs text-blue-100">
+                {tasks.length === 0 ? "Add your first task to get started" : `${tasks.length} ${tasks.length === 1 ? "habit" : "habits"} in this routine`}
+              </p>
+            </div>
 
-          <button
-            type="button"
-            disabled={tasks.length === 0 || !routineName.trim() || saving}
-            onClick={() => saveTemplate({ setAsDefault: false })}
-            className={`inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold transition ${
-              tasks.length === 0 || !routineName.trim() || saving
-                ? "cursor-not-allowed bg-slate-200 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
-                : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            }`}
-          >
-            Save Template
-          </button>
+            <div className="p-5 sm:p-6">
+              {tasks.length > 0 ? (
+                <ul className="mb-5 space-y-2">
+                  {tasks.slice(0, 4).map((task, index) => (
+                    <li key={`${task}-${index}`} className="flex min-w-0 items-center gap-2.5 text-sm text-slate-600 dark:text-slate-300">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[11px] font-bold text-blue-700 dark:bg-blue-400/10 dark:text-blue-300">{index + 1}</span>
+                      <span className="truncate">{task}</span>
+                    </li>
+                  ))}
+                  {tasks.length > 4 && (
+                    <li className="pl-8 text-xs font-medium text-slate-400">and {tasks.length - 4} more</li>
+                  )}
+                </ul>
+              ) : (
+                <div className="mb-5 rounded-xl border border-dashed border-slate-200 px-4 py-5 text-center dark:border-slate-700">
+                  <p className="text-sm font-medium text-slate-600 dark:text-slate-300">Your tasks will appear here</p>
+                  <p className="mt-1 text-xs text-slate-400">Add a habit to start building your plan.</p>
+                </div>
+              )}
 
-          <button
-            type="button"
-            disabled={tasks.length === 0 || !routineName.trim() || saving}
-            onClick={() => saveTemplate({ setAsDefault: true })}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold text-white shadow-sm transition ${
-              tasks.length === 0 || !routineName.trim() || saving
-                ? "cursor-not-allowed bg-slate-300 text-slate-500 dark:bg-slate-700 dark:text-slate-400"
-                : "bg-blue-600 hover:bg-blue-700 hover:shadow-md"
-            }`}
-          >
-            {saving && (
-              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 animate-spin">
-                <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="2" opacity=".3" />
-                <path d="M17 10a7 7 0 0 0-7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            )}
-            {saving ? "Saving…" : "Save & Set as Default"}
-          </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={tasks.length === 0 || !routineName.trim() || saving}
+                  onClick={() => saveTemplate({ setAsDefault: true })}
+                  className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 hover:shadow-md disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-700 dark:disabled:text-slate-400"
+                >
+                  {saving && (
+                    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="h-4 w-4 animate-spin">
+                      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="2" opacity=".3" />
+                      <path d="M17 10a7 7 0 0 0-7-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                    </svg>
+                  )}
+                  {saving ? "Saving…" : "Save & set as default"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={tasks.length === 0 || !routineName.trim() || saving}
+                  onClick={() => saveTemplate({ setAsDefault: false })}
+                  className="min-h-11 w-full rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+                >
+                  Save as template
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  className="min-h-10 w-full rounded-xl px-4 text-sm font-medium text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                >
+                  Cancel
+                </button>
+              </div>
+              <p className="mt-4 text-center text-xs leading-5 text-slate-400">Unique routine names make your saved plans easy to find.</p>
+            </div>
+          </div>
+          </aside>
         </div>
+
       </div>
     </div>
   );
